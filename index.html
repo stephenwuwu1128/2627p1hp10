@@ -1,0 +1,1509 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>8. 個位和十位｜卡通算柱小遊戲</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --outline: #4A3525;
+      --sky-top: #AEE6FF;
+      --sky-bottom: #E8F9FF;
+      --wood-light: #FFD494;
+      --wood-mid: #F0B262;
+      --wood-dark: #C9863B;
+      --bead-tens-a: #FF9C6E;
+      --bead-tens-b: #FF5D38;
+      --bead-units-a: #7DD8FF;
+      --bead-units-b: #1DA1F2;
+      --bead-tray-a: #FFE785;
+      --bead-tray-b: #FFB833;
+      --meadow-top: #9BE564;
+      --meadow-bot: #6EC23E;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+      color: var(--outline);
+      background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-bottom) 68%, #FFFDF5 100%);
+      overflow-x: hidden;
+    }
+
+    /* Thick picture-book cartoon border & drop shadows */
+    .cartoon-card {
+      border: 3.5px solid var(--outline);
+      box-shadow: 0 6px 0 var(--outline);
+      border-radius: 24px;
+    }
+
+    .cartoon-pill {
+      border: 3px solid var(--outline);
+      box-shadow: 0 4px 0 var(--outline);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.2s ease;
+    }
+
+    .cartoon-pill:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 var(--outline);
+    }
+
+    .cartoon-btn {
+      border: 3px solid var(--outline);
+      box-shadow: 0 5px 0 var(--outline);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+      cursor: pointer;
+    }
+
+    .cartoon-btn:hover:not(:disabled) {
+      filter: brightness(1.04);
+    }
+
+    .cartoon-btn:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 var(--outline);
+    }
+
+    .cartoon-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Floating SVG clouds */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateX(0px); }
+      50% { transform: translateX(22px); }
+    }
+    @keyframes floatSlower {
+      0%, 100% { transform: translateX(0px); }
+      50% { transform: translateX(-18px); }
+    }
+    .cloud-a { animation: floatSlow 14s ease-in-out infinite; }
+    .cloud-b { animation: floatSlower 18s ease-in-out infinite; }
+
+    /* Glossy candy abacus beads */
+    .bead {
+      width: 56px;
+      height: 26px;
+      border-radius: 999px;
+      border: 3px solid var(--outline);
+      position: relative;
+      cursor: grab;
+      touch-action: none;
+      box-shadow: inset 0 -4px 0 rgba(74, 53, 37, 0.22), 0 3px 0 rgba(74, 53, 37, 0.2);
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .bead:hover {
+      transform: scale(1.08);
+    }
+
+    .bead:active {
+      cursor: grabbing;
+      transform: scale(1.12);
+    }
+
+    /* Specular shine highlight */
+    .bead::before {
+      content: '';
+      position: absolute;
+      top: 4px;
+      left: 10px;
+      width: 18px;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.72);
+      pointer-events: none;
+    }
+
+    .bead::after {
+      content: '';
+      position: absolute;
+      top: 5px;
+      left: 32px;
+      width: 5px;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.65);
+      pointer-events: none;
+    }
+
+    .bead-tens {
+      background: linear-gradient(180deg, var(--bead-tens-a) 0%, var(--bead-tens-b) 100%);
+    }
+
+    .bead-units {
+      background: linear-gradient(180deg, var(--bead-units-a) 0%, var(--bead-units-b) 100%);
+    }
+
+    .bead-tray {
+      width: 44px;
+      height: 24px;
+      background: linear-gradient(180deg, var(--bead-tray-a) 0%, var(--bead-tray-b) 100%);
+    }
+
+    .bead-tray::before {
+      width: 14px;
+      height: 5px;
+      top: 3px;
+      left: 7px;
+    }
+
+    .bead-tray::after {
+      width: 4px;
+      height: 4px;
+      top: 4px;
+      left: 25px;
+    }
+
+    /* Tray bead rainbow variation */
+    .bead-tray-pink {
+      background: linear-gradient(180deg, #FFB3D1 0%, #FF6B9E 100%);
+    }
+    .bead-tray-mint {
+      background: linear-gradient(180deg, #98F5C2 0%, #3AD086 100%);
+    }
+    .bead-tray-lav {
+      background: linear-gradient(180deg, #D5B8FF 0%, #9E73FF 100%);
+    }
+
+    /* Bouncy bead placement */
+    @keyframes beadPopIn {
+      0% { transform: scale(0.4) translateY(-18px); opacity: 0.4; }
+      65% { transform: scale(1.12) translateY(2px); opacity: 1; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+    .bead-pop {
+      animation: beadPopIn 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* Rod overflow bounce */
+    @keyframes rodBounce {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px) rotate(-1deg); }
+      40% { transform: translateX(8px) rotate(1deg); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+    .rod-shake {
+      animation: rodBounce 0.42s ease-in-out;
+    }
+
+    /* Drop zone highlights */
+    .rod-zone {
+      transition: background-color 0.15s ease, transform 0.15s ease;
+    }
+    .rod-zone.drag-over {
+      background: rgba(255, 241, 168, 0.68);
+      transform: scale(1.03);
+      border-radius: 20px;
+      outline: 3.5px dashed #F59E0B;
+      outline-offset: -3px;
+    }
+    .tray-zone.drag-over {
+      background: #FFF9DB;
+      outline: 3.5px dashed #F59E0B;
+      outline-offset: -4px;
+    }
+
+    /* Wooden abacus rod */
+    .abacus-rod-pole {
+      width: 14px;
+      height: 256px;
+      border-radius: 999px;
+      border: 3px solid var(--outline);
+      background: linear-gradient(90deg, #E5A95D 0%, #FFF0C4 42%, #C9863B 100%);
+      position: relative;
+      z-index: 1;
+    }
+
+    .abacus-rod-cap {
+      width: 24px;
+      height: 16px;
+      border-radius: 999px;
+      border: 3px solid var(--outline);
+      background: linear-gradient(180deg, #FFD494 0%, #D99543 100%);
+      position: absolute;
+      top: -10px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 2;
+    }
+
+    .abacus-base {
+      border: 3.5px solid var(--outline);
+      background: linear-gradient(180deg, var(--wood-light) 0%, var(--wood-mid) 70%, var(--wood-dark) 100%);
+      box-shadow: 0 6px 0 var(--outline), inset 0 4px 0 rgba(255, 255, 255, 0.45);
+      border-radius: 18px;
+    }
+
+    /* Mascot animations */
+    @keyframes mascotIdle {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+    @keyframes mascotHappy {
+      0%, 100% { transform: translateY(0) scale(1); }
+      30% { transform: translateY(-16px) scale(1.08) rotate(-4deg); }
+      60% { transform: translateY(-4px) scale(1.02) rotate(4deg); }
+    }
+    @keyframes mascotWave {
+      0%, 100% { transform: rotate(0deg); }
+      25% { transform: rotate(-6deg); }
+      75% { transform: rotate(6deg); }
+    }
+    .mascot-idle { animation: mascotIdle 2.6s ease-in-out infinite; }
+    .mascot-happy { animation: mascotHappy 0.6s ease-in-out 2; }
+    .mascot-try { animation: mascotWave 0.45s ease-in-out 2; }
+
+    /* Comic speech bubble tail */
+    .speech-bubble {
+      position: relative;
+      border: 3.5px solid var(--outline);
+      box-shadow: 0 5px 0 var(--outline);
+      border-radius: 22px;
+      background: #FFFFFF;
+    }
+    .speech-bubble::before {
+      content: '';
+      position: absolute;
+      left: -16px;
+      top: 50%;
+      transform: translateY(-50%);
+      border-width: 11px 16px 11px 0;
+      border-style: solid;
+      border-color: transparent var(--outline) transparent transparent;
+    }
+    .speech-bubble::after {
+      content: '';
+      position: absolute;
+      left: -10px;
+      top: 50%;
+      transform: translateY(-50%);
+      border-width: 8px 12px 8px 0;
+      border-style: solid;
+      border-color: transparent #FFFFFF transparent transparent;
+    }
+
+    @media (max-width: 640px) {
+      .speech-bubble::before, .speech-bubble::after {
+        display: none;
+      }
+      .bead {
+        width: 48px;
+        height: 23px;
+      }
+      .abacus-rod-pole {
+        height: 228px;
+      }
+    }
+
+    /* Magic glowing basket for Q5 & Q6 */
+    @keyframes magicGlow {
+      0%, 100% { box-shadow: 0 5px 0 var(--outline), 0 0 12px rgba(255, 200, 61, 0.55); }
+      50% { box-shadow: 0 5px 0 var(--outline), 0 0 24px rgba(255, 179, 25, 0.9); }
+    }
+    .magic-tray {
+      background: linear-gradient(135deg, #FFFBE0 0%, #FFEFA8 100%);
+      animation: magicGlow 2.4s ease-in-out infinite;
+    }
+
+    /* Confetti canvas */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 60;
+    }
+
+    /* Meadow footer */
+    .meadow-bg {
+      background: linear-gradient(180deg, var(--meadow-top) 0%, var(--meadow-bot) 100%);
+      border-top: 4px solid var(--outline);
+    }
+
+    /* Toggle switch */
+    .toggle-track {
+      width: 46px;
+      height: 26px;
+      border-radius: 999px;
+      border: 2.5px solid var(--outline);
+      background: #E2E8F0;
+      position: relative;
+      transition: background-color 0.2s ease;
+    }
+    .toggle-track.on {
+      background: #6EE7B7;
+    }
+    .toggle-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      border: 2.5px solid var(--outline);
+      background: #FFFFFF;
+      position: absolute;
+      top: 1.5px;
+      left: 2px;
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .toggle-track.on .toggle-thumb {
+      transform: translateX(19px);
+    }
+
+    /* Post-check number display window animations */
+    @keyframes numberFlipPop {
+      0% { transform: scale(0.75) rotateX(-75deg); opacity: 0.2; }
+      60% { transform: scale(1.1) rotateX(10deg); opacity: 1; }
+      100% { transform: scale(1) rotateX(0deg); opacity: 1; }
+    }
+    .number-reveal-pop {
+      animation: numberFlipPop 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+  </style>
+</head>
+<body class="flex flex-col min-h-screen relative">
+  <!-- Confetti Overlay -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Floating Cartoon Clouds Background -->
+  <div class="fixed inset-0 pointer-events-none overflow-hidden z-0">
+    <svg class="cloud-a absolute top-4 left-4 w-28 sm:w-36 opacity-90" viewBox="0 0 140 60" fill="none">
+      <path d="M25 50H115C126 50 135 41 135 30C135 20 127 11 117 10C113 4 105 1 97 3C91 -2 80 0 74 7C66 2 55 5 50 13C40 12 31 19 30 28C21 28 13 35 13 42C13 47 18 50 25 50Z" fill="#FFFFFF" stroke="#4A3525" stroke-width="3" stroke-linejoin="round"/>
+    </svg>
+    <svg class="cloud-b absolute top-14 right-6 w-24 sm:w-32 opacity-85" viewBox="0 0 140 60" fill="none">
+      <path d="M25 50H115C126 50 135 41 135 30C135 20 127 11 117 10C113 4 105 1 97 3C91 -2 80 0 74 7C66 2 55 5 50 13C40 12 31 19 30 28C21 28 13 35 13 42C13 47 18 50 25 50Z" fill="#FFFFFF" stroke="#4A3525" stroke-width="3" stroke-linejoin="round"/>
+    </svg>
+  </div>
+
+  <!-- Main Content Container -->
+  <div class="relative z-10 w-full max-w-5xl mx-auto px-3 sm:px-5 pt-3 pb-6 flex-1 flex flex-col gap-3">
+
+    <!-- Top Header: Title + Utility Controls -->
+    <header class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 bg-white/95 cartoon-pill rounded-2xl px-3.5 py-2">
+        <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-amber-300 border-2 border-[#4A3525] text-lg font-black">8</span>
+        <div>
+          <h1 class="text-lg sm:text-xl font-black leading-tight tracking-wide text-[#4A3525]">個位和十位</h1>
+          <p class="text-[11px] sm:text-xs font-bold text-[#8A684C]">算柱小遊戲・拖一拖排算珠！</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <!-- Concept Lightbulb Button -->
+        <button id="btn-concept" type="button" class="cartoon-btn bg-[#FFF099] hover:bg-[#FFE666] rounded-2xl px-3 py-2 font-black text-xs sm:text-sm flex items-center gap-1.5">
+          <span>💡</span>
+          <span>概念小貼士</span>
+        </button>
+
+        <!-- Sound Toggle -->
+        <button id="btn-sound" type="button" aria-label="開關音效" class="cartoon-btn bg-white rounded-2xl w-10 h-10 flex items-center justify-center text-lg">
+          🔊
+        </button>
+      </div>
+    </header>
+
+    <!-- Question Navigation Bar (6 chunky pills + progress) -->
+    <section class="flex flex-wrap items-center justify-between gap-2 bg-white/85 cartoon-card px-3 py-2.5">
+      <div id="question-pills" class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <!-- Filled by JS -->
+      </div>
+      <div class="bg-[#E8F9FF] border-2 border-[#4A3525] rounded-xl px-3 py-1 font-black text-xs sm:text-sm text-[#1D6FA5] whitespace-nowrap">
+        已完成 <span id="progress-count">0</span> / 6 ⭐
+      </div>
+    </section>
+
+    <!-- Question Banner -->
+    <section class="cartoon-card bg-[#FFFDF2] px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 flex-1 min-w-[220px]">
+        <span id="q-badge" class="inline-flex items-center justify-center shrink-0 px-3 py-1 rounded-xl bg-[#FF9C6E] border-2 border-[#4A3525] font-black text-sm text-white shadow-[0_2px_0_#4A3525]">第 1 題</span>
+        <h2 id="q-text" class="text-base sm:text-xl font-black text-[#4A3525] leading-snug">
+          用 10 粒算珠，排出最大的兩位雙數。
+        </h2>
+      </div>
+
+      <!-- Optional Count Badge Toggle -->
+      <label class="flex items-center gap-2 cursor-pointer bg-[#F1F5F9] border-2 border-[#4A3525] rounded-xl px-2.5 py-1.5 shrink-0">
+        <span class="text-xs font-bold text-[#4A3525]">顯示每柱粒數</span>
+        <button id="toggle-counts" type="button" role="switch" aria-checked="true" class="toggle-track on">
+          <span class="toggle-thumb"></span>
+        </button>
+      </label>
+    </section>
+
+    <!-- Mascot & Comic Speech Bubble -->
+    <section class="flex flex-col sm:flex-row items-center gap-2 sm:gap-4 px-1">
+      <!-- Cute Animated SVG Owl Teacher -->
+      <div id="mascot-wrap" class="mascot-idle shrink-0 w-20 h-20 sm:w-24 sm:h-24 flex items-center justify-center">
+        <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-[0_4px_0_#4A3525]">
+          <!-- Wings -->
+          <ellipse cx="24" cy="70" rx="14" ry="22" transform="rotate(-18 24 70)" fill="#8B5E3C" stroke="#4A3525" stroke-width="4"/>
+          <ellipse cx="96" cy="70" rx="14" ry="22" transform="rotate(18 96 70)" fill="#8B5E3C" stroke="#4A3525" stroke-width="4"/>
+          <!-- Feet -->
+          <ellipse cx="45" cy="108" rx="10" ry="6" fill="#FFB347" stroke="#4A3525" stroke-width="3.5"/>
+          <ellipse cx="75" cy="108" rx="10" ry="6" fill="#FFB347" stroke="#4A3525" stroke-width="3.5"/>
+          <!-- Body -->
+          <ellipse cx="60" cy="66" rx="38" ry="42" fill="#A6754B" stroke="#4A3525" stroke-width="4"/>
+          <!-- Belly -->
+          <ellipse cx="60" cy="79" rx="25" ry="24" fill="#FFF3D6" stroke="#4A3525" stroke-width="3.5"/>
+          <!-- Feather Ears -->
+          <path d="M29 33 L24 12 L44 24 Z" fill="#8B5E3C" stroke="#4A3525" stroke-width="4" stroke-linejoin="round"/>
+          <path d="M91 33 L96 12 L76 24 Z" fill="#8B5E3C" stroke="#4A3525" stroke-width="4" stroke-linejoin="round"/>
+          <!-- Eyes & Glasses -->
+          <circle cx="44" cy="48" r="14" fill="#FFFFFF" stroke="#4A3525" stroke-width="4"/>
+          <circle cx="76" cy="48" r="14" fill="#FFFFFF" stroke="#4A3525" stroke-width="4"/>
+          <path d="M58 48 L62 48" stroke="#4A3525" stroke-width="4" stroke-linecap="round"/>
+          <!-- Pupils -->
+          <circle id="owl-pupil-l" cx="46" cy="48" r="6" fill="#4A3525"/>
+          <circle id="owl-pupil-r" cx="74" cy="48" r="6" fill="#4A3525"/>
+          <circle cx="48" cy="46" r="2.2" fill="#FFFFFF"/>
+          <circle cx="76" cy="46" r="2.2" fill="#FFFFFF"/>
+          <!-- Cheeks -->
+          <ellipse cx="31" cy="60" rx="6" ry="3.5" fill="#FF9EB5" opacity="0.85"/>
+          <ellipse cx="89" cy="60" rx="6" ry="3.5" fill="#FF9EB5" opacity="0.85"/>
+          <!-- Beak -->
+          <path d="M53 56 L67 56 L60 66 Z" fill="#FFB347" stroke="#4A3525" stroke-width="3.5" stroke-linejoin="round"/>
+          <!-- Star Badge -->
+          <polygon points="60,72 63,79 70,79 64.5,83.5 66.5,90.5 60,86 53.5,90.5 55.5,83.5 50,79 57,79" fill="#FFD93D" stroke="#4A3525" stroke-width="2.5" stroke-linejoin="round"/>
+        </svg>
+      </div>
+
+      <!-- Speech Bubble -->
+      <div id="speech-bubble" class="speech-bubble flex-1 w-full px-4 py-3 min-h-[68px] flex items-center">
+        <p id="mascot-msg" class="text-sm sm:text-base font-bold text-[#4A3525] leading-relaxed">
+          哈囉小朋友！你可以拖動算珠、撳下面嘅按鈕，或者用中間嘅箭咀移動算珠！排好就撳「確定」啦！
+        </p>
+      </div>
+    </section>
+
+    <!-- Main Interactive Game Area -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
+
+      <!-- Left/Center: Wooden Abacus with Two Rods -->
+      <section class="lg:col-span-7 cartoon-card bg-white/95 p-3 sm:p-4 flex flex-col justify-between">
+        <!-- Post-Check Number Display Window (Above the two rods) -->
+        <div class="w-full max-w-sm mx-auto mb-2 bg-[#FFFDF2] border-[3.5px] border-[#4A3525] shadow-[0_5px_0_#4A3525] rounded-2xl px-4 py-2.5 text-center relative">
+          <div class="inline-block -mt-5 mb-1 px-3 py-0.5 rounded-full bg-[#FFE082] border-2 border-[#4A3525] text-xs font-black text-[#4A3525] shadow-[0_2px_0_#4A3525]">
+            你排出嘅數字
+          </div>
+
+          <div id="number-display-box" class="flex items-baseline justify-center gap-1 min-h-[52px] leading-none">
+            <span id="num-display-main" class="text-4xl sm:text-5xl font-black tracking-wider text-[#94A3B8]">? ?</span>
+          </div>
+
+          <p id="num-display-sub" class="text-xs font-bold text-[#8A684C] mt-0.5">
+            按「確定答案」後顯示
+          </p>
+
+          <div id="last-tried-wrap" class="hidden mt-1.5 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#F1F5F9] border-2 border-[#CBD5E1] text-[11px] font-black text-[#64748B]">
+            <span>上次試過：</span>
+            <span id="last-tried-val" class="text-[#4A3525]"></span>
+          </div>
+        </div>
+
+        <!-- Rods Area -->
+        <div class="grid grid-cols-11 items-end gap-1 sm:gap-2 flex-1 pt-2">
+
+          <!-- TENS ROD (十位) -->
+          <div id="drop-tens" data-zone="tens" class="rod-zone col-span-5 flex flex-col items-center p-1.5 sm:p-2">
+            <!-- Count badge -->
+            <div class="rod-count-badge mb-2 px-2.5 py-0.5 rounded-full bg-[#FFE4D6] border-2 border-[#4A3525] text-xs font-black text-[#C2410C] shadow-[0_2px_0_#4A3525]">
+              <span id="tens-count-text">0</span> 粒
+            </div>
+
+            <!-- Pole + Bead Stack -->
+            <div class="relative flex flex-col items-center justify-end w-full">
+              <div class="abacus-rod-pole">
+                <div class="abacus-rod-cap"></div>
+              </div>
+              <div id="rod-tens-beads" class="absolute bottom-0 left-0 right-0 flex flex-col-reverse items-center gap-[2px] pb-1 z-10 pointer-events-auto">
+                <!-- Beads rendered by JS -->
+              </div>
+            </div>
+
+            <!-- Wooden Base Label -->
+            <div class="abacus-base w-full max-w-[140px] py-2 mt-0 text-center">
+              <span class="text-base sm:text-lg font-black tracking-widest text-[#4A3525]">十位</span>
+            </div>
+
+            <!-- + / - Buttons -->
+            <div class="flex items-center justify-center gap-1.5 mt-2.5 w-full">
+              <button id="btn-tens-add" type="button" class="cartoon-btn bg-[#FF9C6E] text-white rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-black whitespace-nowrap">+ 放1粒</button>
+              <button id="btn-tens-sub" type="button" class="cartoon-btn bg-[#FFF1EB] text-[#4A3525] rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-black whitespace-nowrap">− 拿1粒</button>
+            </div>
+          </div>
+
+          <!-- QUICK SHIFT ARROWS BETWEEN RODS -->
+          <div class="col-span-1 flex flex-col items-center justify-center gap-2 pb-16 sm:pb-20">
+            <button id="btn-shift-left" type="button" title="移1粒去十位" class="cartoon-btn bg-[#FFE082] hover:bg-[#FFD54F] rounded-xl w-9 h-9 sm:w-11 sm:h-11 flex items-center justify-center text-base sm:text-lg font-black">
+              ←
+            </button>
+            <span class="hidden sm:block text-[10px] font-black text-center leading-tight text-[#8A684C]">移1粒<br/>過去</span>
+            <button id="btn-shift-right" type="button" title="移1粒去個位" class="cartoon-btn bg-[#FFE082] hover:bg-[#FFD54F] rounded-xl w-9 h-9 sm:w-11 sm:h-11 flex items-center justify-center text-base sm:text-lg font-black">
+              →
+            </button>
+          </div>
+
+          <!-- UNITS ROD (個位) -->
+          <div id="drop-units" data-zone="units" class="rod-zone col-span-5 flex flex-col items-center p-1.5 sm:p-2">
+            <!-- Count badge -->
+            <div class="rod-count-badge mb-2 px-2.5 py-0.5 rounded-full bg-[#DCF4FF] border-2 border-[#4A3525] text-xs font-black text-[#0369A1] shadow-[0_2px_0_#4A3525]">
+              <span id="units-count-text">0</span> 粒
+            </div>
+
+            <!-- Pole + Bead Stack -->
+            <div class="relative flex flex-col items-center justify-end w-full">
+              <div class="abacus-rod-pole">
+                <div class="abacus-rod-cap"></div>
+              </div>
+              <div id="rod-units-beads" class="absolute bottom-0 left-0 right-0 flex flex-col-reverse items-center gap-[2px] pb-1 z-10 pointer-events-auto">
+                <!-- Beads rendered by JS -->
+              </div>
+            </div>
+
+            <!-- Wooden Base Label -->
+            <div class="abacus-base w-full max-w-[140px] py-2 mt-0 text-center">
+              <span class="text-base sm:text-lg font-black tracking-widest text-[#4A3525]">個位</span>
+            </div>
+
+            <!-- + / - Buttons -->
+            <div class="flex items-center justify-center gap-1.5 mt-2.5 w-full">
+              <button id="btn-units-add" type="button" class="cartoon-btn bg-[#38BDF8] text-white rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-black whitespace-nowrap">+ 放1粒</button>
+              <button id="btn-units-sub" type="button" class="cartoon-btn bg-[#E0F5FF] text-[#4A3525] rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-black whitespace-nowrap">− 拿1粒</button>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Helper hint line for shift buttons on mobile -->
+        <p class="text-center text-[11px] font-bold text-[#8A684C] mt-2">
+          小提示：可以直接撳住算柱上面嘅算珠放返落籃，或者用中間「← / →」箭咀快速移位！
+        </p>
+      </section>
+
+      <!-- Right: Bead Tray + Action Buttons -->
+      <section class="lg:col-span-5 flex flex-col gap-3">
+        <!-- Bead Supply Basket -->
+        <div id="drop-tray" data-zone="tray" class="tray-zone cartoon-card bg-[#FFFDF0] p-4 flex-1 flex flex-col">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2">
+              <span class="text-2xl">🧺</span>
+              <h3 id="tray-title" class="text-base sm:text-lg font-black text-[#4A3525]">算珠籃</h3>
+            </div>
+            <span id="tray-badge" class="px-3 py-1 rounded-full border-2 border-[#4A3525] bg-[#FFE785] text-xs sm:text-sm font-black text-[#4A3525]">
+              籃入面仲有 10 粒
+            </span>
+          </div>
+
+          <!-- Draggable Beads Grid -->
+          <div id="tray-beads" class="flex flex-wrap content-start items-center justify-center gap-2 p-3 rounded-2xl border-2 border-dashed border-[#C9A67A] bg-white/75 min-h-[140px] flex-1">
+            <!-- Rendered by JS -->
+          </div>
+
+          <p id="tray-tip" class="text-xs font-bold text-center text-[#8A684C] mt-2.5">
+            拖動算珠去「十位」或者「個位」算柱上面！
+          </p>
+        </div>
+
+        <!-- Action Buttons: Check / Reset / Next -->
+        <div class="flex flex-col gap-2.5">
+          <div class="grid grid-cols-2 gap-2.5">
+            <button id="btn-reset" type="button" class="cartoon-btn bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#4A3525] rounded-2xl py-3 px-3 text-base font-black flex items-center justify-center gap-1.5">
+              <span>🔄</span>
+              <span>重設算珠</span>
+            </button>
+            <button id="btn-check" type="button" class="cartoon-btn bg-[#4ADE80] hover:bg-[#22C55E] text-[#1E3A24] rounded-2xl py-3 px-3 text-base sm:text-lg font-black flex items-center justify-center gap-1.5">
+              <span>✅</span>
+              <span>確定答案</span>
+            </button>
+          </div>
+
+          <button id="btn-next" type="button" class="hidden cartoon-btn bg-[#FFD93D] hover:bg-[#FCC419] text-[#4A3525] rounded-2xl py-3 px-4 text-lg font-black flex items-center justify-center gap-2">
+            <span>下一題</span>
+            <span>→</span>
+          </button>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Cartoon Meadow Footer -->
+  <footer class="meadow-bg w-full py-2.5 px-4 text-center relative z-10 mt-auto">
+    <p class="text-xs sm:text-sm font-black text-white drop-shadow-[0_2px_0_#4A3525]">
+      🌸 加油！每條算柱最多放 9 粒算珠，慢慢諗就一定答啱！ 🌸
+    </p>
+  </footer>
+
+  <!-- Concept Lightbulb Modal (No Answers!) -->
+  <div id="modal-concept" class="hidden fixed inset-0 z-50 bg-[#4A3525]/50 flex items-center justify-center p-4">
+    <div class="cartoon-card bg-[#FFFDF2] w-full max-w-md p-5 relative">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-xl font-black flex items-center gap-2">
+          <span>💡</span>
+          <span>概念小貼士</span>
+        </h3>
+        <button id="btn-close-concept" type="button" class="cartoon-btn bg-[#FF9C6E] text-white w-9 h-9 rounded-xl font-black">✕</button>
+      </div>
+      <div class="space-y-3 text-sm sm:text-base font-bold text-[#4A3525]">
+        <div class="bg-[#FFEFE6] border-2 border-[#4A3525] rounded-2xl p-3">
+          <p class="font-black text-[#C2410C] mb-1">1. 咩係「兩位數」？</p>
+          <p>兩位數一定要有十位同個位，所以<strong>十位最少要有 1 粒算珠</strong>，唔可以係空嘅喔！</p>
+        </div>
+        <div class="bg-[#E6F7FF] border-2 border-[#4A3525] rounded-2xl p-3">
+          <p class="font-black text-[#0369A1] mb-1">2. 點分「單數」同「雙數」？</p>
+          <p>只要睇<strong>個位</strong>就知啦！個位係 1、3、5、7、9 係「單數」；個位係 0、2、4、6、8 係「雙數」！</p>
+        </div>
+        <div class="bg-[#FEF9C3] border-2 border-[#4A3525] rounded-2xl p-3">
+          <p class="font-black text-[#A16207] mb-1">3. 每條算柱可以放幾多粒？</p>
+          <p>每條算柱<strong>最多只可以放 9 粒算珠</strong>，再加第 10 粒就要進位啦！</p>
+        </div>
+      </div>
+      <button id="btn-ok-concept" type="button" class="mt-4 w-full cartoon-btn bg-[#4ADE80] rounded-2xl py-2.5 font-black text-base">
+        明白啦！繼續玩！
+      </button>
+    </div>
+  </div>
+
+  <!-- All 6 Completed Celebration Modal -->
+  <div id="modal-victory" class="hidden fixed inset-0 z-50 bg-[#4A3525]/55 flex items-center justify-center p-4">
+    <div class="cartoon-card bg-[#FFFDF2] w-full max-w-md p-6 text-center relative">
+      <div class="text-6xl mb-2">🏆</div>
+      <h3 class="text-2xl sm:text-3xl font-black text-[#4A3525] mb-2">
+        嘩！6 題全部過關！
+      </h3>
+      <p class="text-lg font-black text-[#E67700] mb-3">
+        算柱小大師！
+      </p>
+      <div class="flex justify-center gap-2 text-3xl mb-4">
+        <span>⭐</span><span>⭐</span><span>⭐</span><span>⭐</span><span>⭐</span><span>⭐</span>
+      </div>
+      <p class="text-sm sm:text-base font-bold text-[#6E523C] mb-5">
+        你好叻呀！每一題都靠自己動手排啱咗，對「個位」同「十位」嘅認識好勁喔！
+      </p>
+      <button id="btn-close-victory" type="button" class="w-full cartoon-btn bg-[#FFD93D] rounded-2xl py-3 font-black text-lg">
+        繼續自由練習 🎉
+      </button>
+    </div>
+  </div>
+
+  <!-- Floating Drag Ghost Bead -->
+  <div id="drag-ghost" class="hidden fixed pointer-events-none z-50 bead bead-tray" style="transform: translate(-50%, -50%) scale(1.18);"></div>
+
+  <script>
+    // =========================================================================
+    // 1. QUESTIONS DATA (Exact 6 worksheet questions — internal validation ONLY)
+    // =========================================================================
+    const QUESTIONS = [
+      {
+        id: 1,
+        label: '第1題',
+        text: '用 10 粒算珠，排出最大的兩位雙數。',
+        total: 10,
+        freeMode: false,
+        answerTens: 8,
+        answerUnits: 2
+      },
+      {
+        id: 2,
+        label: '第2題',
+        text: '用 10 粒算珠，排出最大的兩位單數。',
+        total: 10,
+        freeMode: false,
+        answerTens: 9,
+        answerUnits: 1
+      },
+      {
+        id: 3,
+        label: '第3題',
+        text: '用 12 粒算珠，排出最小的兩位雙數。',
+        total: 12,
+        freeMode: false,
+        answerTens: 4,
+        answerUnits: 8
+      },
+      {
+        id: 4,
+        label: '第4題',
+        text: '用 12 粒算珠，排出最小的兩位單數。',
+        total: 12,
+        freeMode: false,
+        answerTens: 3,
+        answerUnits: 9
+      },
+      {
+        id: 5,
+        label: '第5題',
+        text: '用算珠排出最小的兩位單數，但個位的算珠要比十位多。',
+        total: null,
+        freeMode: true,
+        trayPool: 18,
+        answerTens: 1,
+        answerUnits: 3
+      },
+      {
+        id: 6,
+        label: '第6題',
+        text: '用算珠排出最小的兩位雙數，但個位的算珠要比十位多。',
+        total: null,
+        freeMode: true,
+        trayPool: 18,
+        answerTens: 1,
+        answerUnits: 2
+      }
+    ];
+
+    // =========================================================================
+    // 2. GAME STATE
+    // =========================================================================
+    const state = {
+      currentIndex: 0,
+      tens: 0,
+      units: 0,
+      completed: [false, false, false, false, false, false],
+      showCounts: true,
+      soundOn: true,
+      hasShownVictory: false,
+      lastAddedZone: null,
+      revealedValue: null,   // null = hidden (? ?), object = { tens, units, value }
+      lastTriedValue: null   // string of last confirmed number when user adjusts beads
+    };
+
+    // =========================================================================
+    // 3. WEB AUDIO API (Synthesized cartoon sound effects, zero external files)
+    // =========================================================================
+    let audioCtx = null;
+
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function playTone(freq, duration, type = 'sine', volume = 0.14, slideTo = null) {
+      if (!state.soundOn) return;
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, ctx.currentTime);
+        if (slideTo) {
+          osc.frequency.exponentialRampToValueAtTime(slideTo, ctx.currentTime + duration);
+        }
+        gain.gain.setValueAtTime(volume, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + duration);
+      } catch (e) {
+        // Ignore audio errors on restricted devices
+      }
+    }
+
+    const sfx = {
+      pop() { playTone(460, 0.09, 'sine', 0.16, 680); },
+      remove() { playTone(420, 0.08, 'sine', 0.12, 260); },
+      shift() { playTone(520, 0.1, 'triangle', 0.14, 620); },
+      boing() {
+        playTone(230, 0.16, 'triangle', 0.18, 160);
+        setTimeout(() => playTone(180, 0.2, 'triangle', 0.14, 140), 90);
+      },
+      correct() {
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((n, i) => {
+          setTimeout(() => playTone(n, 0.18, 'triangle', 0.16), i * 95);
+        });
+      },
+      victory() {
+        const notes = [523.25, 659.25, 783.99, 659.25, 783.99, 1046.5];
+        notes.forEach((n, i) => {
+          setTimeout(() => playTone(n, 0.22, 'triangle', 0.18), i * 110);
+        });
+      }
+    };
+
+    // =========================================================================
+    // 4. DOM REFERENCES
+    // =========================================================================
+    const elQuestionPills = document.getElementById('question-pills');
+    const elProgressCount = document.getElementById('progress-count');
+    const elQBadge = document.getElementById('q-badge');
+    const elQText = document.getElementById('q-text');
+    const elMascotWrap = document.getElementById('mascot-wrap');
+    const elMascotMsg = document.getElementById('mascot-msg');
+    const elRodTens = document.getElementById('rod-tens-beads');
+    const elRodUnits = document.getElementById('rod-units-beads');
+    const elDropTens = document.getElementById('drop-tens');
+    const elDropUnits = document.getElementById('drop-units');
+    const elDropTray = document.getElementById('drop-tray');
+    const elTensCountText = document.getElementById('tens-count-text');
+    const elUnitsCountText = document.getElementById('units-count-text');
+    const elTrayTitle = document.getElementById('tray-title');
+    const elTrayBadge = document.getElementById('tray-badge');
+    const elTrayBeads = document.getElementById('tray-beads');
+    const elBtnNext = document.getElementById('btn-next');
+    const elBtnCheck = document.getElementById('btn-check');
+    const elBtnReset = document.getElementById('btn-reset');
+    const elBtnTensAdd = document.getElementById('btn-tens-add');
+    const elBtnTensSub = document.getElementById('btn-tens-sub');
+    const elBtnUnitsAdd = document.getElementById('btn-units-add');
+    const elBtnUnitsSub = document.getElementById('btn-units-sub');
+    const elBtnShiftLeft = document.getElementById('btn-shift-left');
+    const elBtnShiftRight = document.getElementById('btn-shift-right');
+    const elToggleCounts = document.getElementById('toggle-counts');
+    const elBtnSound = document.getElementById('btn-sound');
+    const elBtnConcept = document.getElementById('btn-concept');
+    const elModalConcept = document.getElementById('modal-concept');
+    const elBtnCloseConcept = document.getElementById('btn-close-concept');
+    const elBtnOkConcept = document.getElementById('btn-ok-concept');
+    const elModalVictory = document.getElementById('modal-victory');
+    const elBtnCloseVictory = document.getElementById('btn-close-victory');
+    const elDragGhost = document.getElementById('drag-ghost');
+    const elNumDisplayBox = document.getElementById('number-display-box');
+    const elNumDisplaySub = document.getElementById('num-display-sub');
+    const elLastTriedWrap = document.getElementById('last-tried-wrap');
+    const elLastTriedVal = document.getElementById('last-tried-val');
+    function getCurrentQ() {
+      return QUESTIONS[state.currentIndex];
+    }
+
+    function getRemainingInTray() {
+      const q = getCurrentQ();
+      if (q.freeMode) return q.trayPool; // Always show abundant free magic pool
+      return Math.max(0, q.total - (state.tens + state.units));
+    }
+
+    function canAddFromTray() {
+      const q = getCurrentQ();
+      if (q.freeMode) return true;
+      return (state.tens + state.units) < q.total;
+    }
+
+    function setMascot(mood, message) {
+      elMascotMsg.textContent = message;
+      elMascotWrap.classList.remove('mascot-idle', 'mascot-happy', 'mascot-try');
+      void elMascotWrap.offsetWidth; // trigger reflow for animation replay
+      if (mood === 'happy') {
+        elMascotWrap.classList.add('mascot-happy');
+      } else if (mood === 'try') {
+        elMascotWrap.classList.add('mascot-try');
+      } else {
+        elMascotWrap.classList.add('mascot-idle');
+      }
+    }
+
+    function triggerRodShake(rod) {
+      const el = rod === 'tens' ? elDropTens : elDropUnits;
+      el.classList.remove('rod-shake');
+      void el.offsetWidth;
+      el.classList.add('rod-shake');
+    }
+
+    function hideRevealedAndSaveLastTried() {
+      if (state.revealedValue !== null) {
+        state.lastTriedValue = String(state.revealedValue.value);
+        state.revealedValue = null;
+      }
+    }
+
+    function updateNumberDisplayWindow(animate = false) {
+      if (state.revealedValue === null) {
+        elNumDisplayBox.innerHTML = '<span class="text-4xl sm:text-5xl font-black tracking-wider text-[#94A3B8]">? ?</span>';
+        elNumDisplaySub.textContent = '按「確定答案」後顯示';
+        if (state.lastTriedValue !== null) {
+          elLastTriedVal.textContent = state.lastTriedValue;
+          elLastTriedWrap.classList.remove('hidden');
+        } else {
+          elLastTriedWrap.classList.add('hidden');
+        }
+        return;
+      }
+
+      const { tens, units, value } = state.revealedValue;
+      elLastTriedWrap.classList.add('hidden');
+
+      if (tens === 0 && units === 0) {
+        elNumDisplayBox.innerHTML = `<span class="text-4xl sm:text-5xl font-black text-[#1DA1F2]">0</span>`;
+        elNumDisplaySub.textContent = '兩條算柱都係空嘅';
+      } else if (tens === 0) {
+        elNumDisplayBox.innerHTML = `<span class="text-4xl sm:text-5xl font-black text-[#1DA1F2]">${units}</span>`;
+        elNumDisplaySub.textContent = '十位係 0，一位數';
+      } else {
+        elNumDisplayBox.innerHTML = `<span class="text-4xl sm:text-5xl font-black text-[#FF5D38]">${tens}</span><span class="text-4xl sm:text-5xl font-black text-[#1DA1F2]">${units}</span>`;
+        elNumDisplaySub.textContent = `十位 ${tens} ＋ 個位 ${units}`;
+      }
+
+      if (animate) {
+        elNumDisplayBox.classList.remove('number-reveal-pop');
+        void elNumDisplayBox.offsetWidth;
+        elNumDisplayBox.classList.add('number-reveal-pop');
+      }
+    }
+
+    // =========================================================================
+    // 6. CORE BEAD ACTIONS (Enforce base-10 max 9 per rod rule)
+    // =========================================================================
+    function addBead(zone) {
+      if (!canAddFromTray()) {
+        sfx.boing();
+        setMascot('try', '籃入面嘅算珠已經全部放上去啦！想調整可以試吓移動算珠或者拿走 1 粒喔！');
+        return;
+      }
+
+      if (zone === 'tens') {
+        if (state.tens >= 9) {
+          sfx.boing();
+          triggerRodShake('tens');
+          setMascot('try', '嘩！每條算柱最多只可以放 9 粒算珠喔，再加就要進位啦！');
+          return;
+        }
+        state.tens += 1;
+        state.lastAddedZone = 'tens';
+        sfx.pop();
+      } else if (zone === 'units') {
+        if (state.units >= 9) {
+          sfx.boing();
+          triggerRodShake('units');
+          setMascot('try', '嘩！每條算柱最多只可以放 9 粒算珠喔，再加就要進位啦！');
+          return;
+        }
+        state.units += 1;
+        state.lastAddedZone = 'units';
+        sfx.pop();
+      }
+      hideRevealedAndSaveLastTried();
+      elBtnNext.classList.add('hidden');
+      render();
+    }
+
+    function removeBead(zone) {
+      if (zone === 'tens' && state.tens > 0) {
+        state.tens -= 1;
+        state.lastAddedZone = null;
+        hideRevealedAndSaveLastTried();
+        sfx.remove();
+      } else if (zone === 'units' && state.units > 0) {
+        state.units -= 1;
+        state.lastAddedZone = null;
+        hideRevealedAndSaveLastTried();
+        sfx.remove();
+      }
+      elBtnNext.classList.add('hidden');
+      render();
+    }
+
+    function moveBeadBetweenRods(from, to) {
+      if (from === to) return;
+      if (from === 'units' && to === 'tens') {
+        if (state.units <= 0) return;
+        if (state.tens >= 9) {
+          sfx.boing();
+          triggerRodShake('tens');
+          setMascot('try', '嘩！每條算柱最多只可以放 9 粒算珠喔，再加就要進位啦！');
+          return;
+        }
+        state.units -= 1;
+        state.tens += 1;
+        state.lastAddedZone = 'tens';
+        hideRevealedAndSaveLastTried();
+        sfx.shift();
+      } else if (from === 'tens' && to === 'units') {
+        if (state.tens <= 0) return;
+        if (state.units >= 9) {
+          sfx.boing();
+          triggerRodShake('units');
+          setMascot('try', '嘩！每條算柱最多只可以放 9 粒算珠喔，再加就要進位啦！');
+          return;
+        }
+        state.tens -= 1;
+        state.units += 1;
+        state.lastAddedZone = 'units';
+        hideRevealedAndSaveLastTried();
+        sfx.shift();
+      }
+      elBtnNext.classList.add('hidden');
+      render();
+    }
+
+    function resetCurrent() {
+      hideRevealedAndSaveLastTried();
+      state.tens = 0;
+      state.units = 0;
+      state.lastAddedZone = null;
+      elBtnNext.classList.add('hidden');
+      sfx.remove();
+      setMascot('idle', '算珠已經全部放返落籃啦！再試吓排出正確嘅兩位數！');
+      render();
+    }
+
+    function switchQuestion(index) {
+      state.currentIndex = index;
+      state.tens = 0;
+      state.units = 0;
+      state.lastAddedZone = null;
+      state.revealedValue = null;
+      state.lastTriedValue = null;
+      elBtnNext.classList.add('hidden');
+      const q = getCurrentQ();
+      if (q.freeMode) {
+        setMascot('idle', '呢一題係自由取珠喔！冇指定總數，你可以自由喺「十位」同「個位」排 0 至 9 粒算珠，排好就撳「確定答案」！');
+      } else {
+        setMascot('idle', `第 ${q.id} 題有 ${q.total} 粒算珠！拖上去或者撳按鈕排好，再撳「確定答案」睇吓啱唔啱！`);
+      }
+      render();
+    }
+
+    // =========================================================================
+    // 7. SMART NON-SPOILING DIAGNOSTIC HINTS (Cantonese, NEVER reveals answer!)
+    // =========================================================================
+    function checkAnswer() {
+      const q = getCurrentQ();
+      const { tens, units } = state;
+
+      // Always reveal the child's own arranged number after pressing confirm
+      state.revealedValue = {
+        tens,
+        units,
+        value: tens * 10 + units
+      };
+      updateNumberDisplayWindow(true);
+
+      // Exact internal validation check
+      if (tens === q.answerTens && units === q.answerUnits) {
+        sfx.correct();
+        launchConfetti();
+        state.completed[state.currentIndex] = true;
+        setMascot('happy', '答啱咗！你好叻呀，完全正確！⭐');
+
+        if (state.currentIndex < QUESTIONS.length - 1) {
+          elBtnNext.classList.remove('hidden');
+        }
+
+        // Check all 6 done
+        const doneCount = state.completed.filter(Boolean).length;
+        if (doneCount === QUESTIONS.length && !state.hasShownVictory) {
+          state.hasShownVictory = true;
+          setTimeout(() => {
+            sfx.victory();
+            launchConfetti();
+            elModalVictory.classList.remove('hidden');
+          }, 550);
+        }
+
+        render();
+        return;
+      }
+
+      // Wrong answer -> gentle non-spoiling directional hint
+      sfx.boing();
+
+      // 1) For Q1-Q4 check total bead count first
+      if (!q.freeMode && tens + units !== q.total) {
+        const remaining = q.total - (tens + units);
+        setMascot('try', `籃入面仲有 ${remaining} 粒算珠未放上去喔！試吓將全部算珠都放上算柱再確定啦。`);
+        return;
+      }
+
+      // 2) Must be a 2-digit number (tens >= 1)
+      if (tens === 0) {
+        setMascot('try', '題目要排出「兩位數」，所以十位唔可以係空嘅喔！試吓搬啲算珠去十位啦。');
+        return;
+      }
+
+      // 3) Question-specific directional hints (NO exact target digits!)
+      const isOdd = units % 2 !== 0;
+
+      if (q.id === 1) {
+        // 10 beads, largest 2-digit even
+        if (isOdd) {
+          if (tens === 9) {
+            setMascot('try', '你而家排緊嘅係「單數」，而且十位已經放滿 9 粒啦！題目要「雙數」，試吓從十位移動 1 粒算珠過去個位睇吓！');
+          } else {
+            setMascot('try', '你而家排緊嘅係「單數」，題目要「雙數」喔！試吓喺十位同個位之間移動 1 粒算珠，令個位變做雙數！');
+          }
+        } else {
+          setMascot('try', '答啱咗係兩位雙數呀！不過仲未係最大喔～要令個數更大，試吓把個位嘅算珠搬啲過去十位（試吓每次搬 2 粒，個位就可以保持雙數啦！）。');
+        }
+      } else if (q.id === 2) {
+        // 10 beads, largest 2-digit odd
+        if (!isOdd) {
+          setMascot('try', '你而家排緊嘅係「雙數」，題目要「單數」喔！試吓喺十位同個位之間移動 1 粒算珠，令個位變成單數再睇吓邊個最大！');
+        } else {
+          setMascot('try', '好叻，係兩位單數啦！不過仲可以排得更大喔～試吓由個位搬啲算珠過去十位（試吓每次搬 2 粒，個位就可以保持單數啦！）。');
+        }
+      } else if (q.id === 3) {
+        // 12 beads, smallest 2-digit even
+        if (isOdd) {
+          if (units === 9) {
+            setMascot('try', '你而家排緊嘅係「單數」，而且個位已經放滿 9 粒啦！題目要「雙數」，試吓從個位搬 1 粒算珠過去十位再檢查吓！');
+          } else {
+            setMascot('try', '你而家排緊嘅係「單數」，題目要「雙數」喔！試吓喺十位同個位之間移動 1 粒算珠，變返雙數再睇吓點樣最細！');
+          }
+        } else {
+          setMascot('try', '好叻，係兩位雙數啦！不過仲可以排得更細喔～要令個數更細，試吓將十位嘅算珠搬啲過去個位（試吓每次搬 2 粒，留意每條柱最多 9 粒呀！）。');
+        }
+      } else if (q.id === 4) {
+        // 12 beads, smallest 2-digit odd
+        if (!isOdd) {
+          setMascot('try', '你而家排緊嘅係「雙數」，題目要「單數」喔！試吓喺十位同個位之間移動 1 粒算珠，令個位變成單數，記住十位越少數值越細喔！');
+        } else {
+          setMascot('try', '好叻，係兩位單數啦！不過仲未係最細喔～想數字更細，試吓將十位嘅算珠搬啲過去個位（試吓每次搬 2 粒，個位就可以保持單數啦！）。');
+        }
+      } else if (q.id === 5) {
+        // Free, smallest 2-digit odd, units > tens
+        if (units === 0 || units <= tens) {
+          setMascot('try', '題目話「個位的算珠要比十位多」，而家個位未夠多喔！試吓減少十位嘅算珠，或者喺個位加多啲算珠啦。');
+        } else if (!isOdd) {
+          setMascot('try', '個位算珠已經多過十位啦！但你而家排緊「雙數」，題目要「單數」喔！試吓喺個位加 1 粒或者減 1 粒（記得仲要比十位多呀！）。');
+        } else if (tens > 1) {
+          setMascot('try', '所有條件都符合啦，好叻！不過仲可以排出更細嘅數喔～試吓減少十位嘅算珠，再調整個位嘅數量啦。');
+        } else {
+          setMascot('try', '十位已經去到最細啦，個位又啱條件！不過個位仲可以再少啲喔，試吓從個位拿走幾粒算珠，記住個位仲要係單數兼多過十位呀！');
+        }
+      } else if (q.id === 6) {
+        // Free, smallest 2-digit even, units > tens
+        if (units === 0 || units <= tens) {
+          setMascot('try', '題目話「個位的算珠要比十位多」，而家個位未夠多喔！試吓減少十位嘅算珠，或者喺個位加多啲算珠啦。');
+        } else if (isOdd) {
+          setMascot('try', '個位算珠已經多過十位啦！但你而家排緊「單數」，題目要「雙數」喔！試吓喺個位加 1 粒或者減 1 粒（記得仲要比十位多呀！）。');
+        } else if (tens > 1) {
+          setMascot('try', '所有條件都符合啦，好叻！不過仲可以排出更細嘅數喔～試吓減少十位嘅算珠，再調整個位嘅數量啦。');
+        } else {
+          setMascot('try', '十位已經去到最細啦，個位又啱條件！不過個位仲可以再少啲喔，試吓從個位拿走幾粒算珠，記住個位仲要係雙數兼多過十位呀！');
+        }
+      }
+    }
+
+    // =========================================================================
+    // 8. RENDER UI
+    // =========================================================================
+    function render() {
+      const q = getCurrentQ();
+
+      // Top Question Pills
+      elQuestionPills.innerHTML = '';
+      QUESTIONS.forEach((item, idx) => {
+        const isCurrent = idx === state.currentIndex;
+        const isDone = state.completed[idx];
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `cartoon-pill rounded-xl px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-black flex items-center gap-1 cursor-pointer ${
+          isCurrent
+            ? 'bg-[#FFD93D] text-[#4A3525]'
+            : isDone
+              ? 'bg-[#BBF7D0] text-[#14532D]'
+              : 'bg-white text-[#4A3525]'
+        }`;
+        btn.innerHTML = `<span>${item.label}</span><span>${isDone ? '⭐' : '☆'}</span>`;
+        btn.addEventListener('click', () => switchQuestion(idx));
+        elQuestionPills.appendChild(btn);
+      });
+
+      const doneTotal = state.completed.filter(Boolean).length;
+      elProgressCount.textContent = doneTotal;
+
+      // Question Banner
+      elQBadge.textContent = `第 ${q.id} 題`;
+      elQText.textContent = q.text;
+
+      // Count Badges Visibility
+      elTensCountText.textContent = state.tens;
+      elUnitsCountText.textContent = state.units;
+      document.querySelectorAll('.rod-count-badge').forEach((badge) => {
+        badge.style.visibility = state.showCounts ? 'visible' : 'hidden';
+      });
+      elToggleCounts.classList.toggle('on', state.showCounts);
+      elToggleCounts.setAttribute('aria-checked', String(state.showCounts));
+
+      // Render TENS beads
+      elRodTens.innerHTML = '';
+      for (let i = 0; i < state.tens; i++) {
+        const bead = document.createElement('div');
+        const isTop = i === state.tens - 1;
+        bead.className = `bead bead-tens ${isTop && state.lastAddedZone === 'tens' ? 'bead-pop' : ''}`;
+        bead.dataset.source = 'tens';
+        bead.title = '拖動移動，或者撳一下放返落籃';
+        attachBeadPointerHandlers(bead, 'tens');
+        elRodTens.appendChild(bead);
+      }
+
+      // Render UNITS beads
+      elRodUnits.innerHTML = '';
+      for (let i = 0; i < state.units; i++) {
+        const bead = document.createElement('div');
+        const isTop = i === state.units - 1;
+        bead.className = `bead bead-units ${isTop && state.lastAddedZone === 'units' ? 'bead-pop' : ''}`;
+        bead.dataset.source = 'units';
+        bead.title = '拖動移動，或者撳一下放返落籃';
+        attachBeadPointerHandlers(bead, 'units');
+        elRodUnits.appendChild(bead);
+      }
+
+      // Clear lastAddedZone animation flag after render
+      state.lastAddedZone = null;
+
+      // Tray Appearance
+      const trayClasses = ['bead-tray', 'bead-tray-pink', 'bead-tray-mint', 'bead-tray-lav'];
+      const remaining = getRemainingInTray();
+
+      if (q.freeMode) {
+        elDropTray.classList.add('magic-tray');
+        elTrayTitle.textContent = '自由取珠（冇指定總數）';
+        elTrayBadge.textContent = '無限魔法籃 ✨';
+        elTrayBadge.className = 'px-3 py-1 rounded-full border-2 border-[#4A3525] bg-[#FFB833] text-xs sm:text-sm font-black text-white shadow-[0_2px_0_#4A3525]';
+      } else {
+        elDropTray.classList.remove('magic-tray');
+        elTrayTitle.textContent = '算珠籃';
+        elTrayBadge.textContent = `籃入面仲有 ${remaining} 粒`;
+        elTrayBadge.className = `px-3 py-1 rounded-full border-2 border-[#4A3525] text-xs sm:text-sm font-black text-[#4A3525] ${
+          remaining === 0 ? 'bg-[#BBF7D0]' : 'bg-[#FFE785]'
+        }`;
+      }
+
+      elTrayBeads.innerHTML = '';
+      if (remaining === 0 && !q.freeMode) {
+        const msg = document.createElement('div');
+        msg.className = 'text-sm font-black text-[#2F9E44] py-4 text-center';
+        msg.innerHTML = '🎉 全部算珠都放上算柱啦！<br/><span class="text-xs text-[#6E523C]">覺得啱就可以撳「確定」喔！</span>';
+        elTrayBeads.appendChild(msg);
+      } else {
+        for (let i = 0; i < remaining; i++) {
+          const bead = document.createElement('div');
+          const colorCls = trayClasses[i % trayClasses.length];
+          bead.className = `bead bead-tray ${colorCls}`;
+          bead.dataset.source = 'tray';
+          bead.dataset.colorCls = colorCls;
+          bead.title = '拖動我去「十位」或「個位」算柱上面！';
+          attachBeadPointerHandlers(bead, 'tray', colorCls);
+          elTrayBeads.appendChild(bead);
+        }
+      }
+
+      // Button disabled states
+      const hasSupply = canAddFromTray();
+      elBtnTensAdd.disabled = !hasSupply;
+      elBtnUnitsAdd.disabled = !hasSupply;
+      elBtnTensSub.disabled = state.tens === 0;
+      elBtnUnitsSub.disabled = state.units === 0;
+      elBtnShiftLeft.disabled = state.units === 0;
+      elBtnShiftRight.disabled = state.tens === 0;
+
+      // Keep the number display window synced
+      updateNumberDisplayWindow(false);
+    }
+
+    // =========================================================================
+    // 9. POINTER-EVENTS DRAG & DROP (Touch + Desktop)
+    // =========================================================================
+    let dragState = null;
+
+    function attachBeadPointerHandlers(el, source, colorCls = '') {
+      el.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        getAudioCtx(); // unlock audio on first user gesture
+        dragState = {
+          source,
+          colorCls,
+          startX: e.clientX,
+          startY: e.clientY,
+          moved: false
+        };
+
+        // Configure ghost look
+        elDragGhost.className = 'fixed pointer-events-none z-50 bead';
+        if (source === 'tens') elDragGhost.classList.add('bead-tens');
+        else if (source === 'units') elDragGhost.classList.add('bead-units');
+        else elDragGhost.classList.add('bead-tray', colorCls || 'bead-tray');
+
+        elDragGhost.style.left = `${e.clientX}px`;
+        elDragGhost.style.top = `${e.clientY}px`;
+      });
+    }
+
+    window.addEventListener('pointermove', (e) => {
+      if (!dragState) return;
+      const dx = e.clientX - dragState.startX;
+      const dy = e.clientY - dragState.startY;
+      if (!dragState.moved && Math.hypot(dx, dy) > 6) {
+        dragState.moved = true;
+        elDragGhost.classList.remove('hidden');
+      }
+      if (dragState.moved) {
+        elDragGhost.style.left = `${e.clientX}px`;
+        elDragGhost.style.top = `${e.clientY}px`;
+
+        const zone = hitTestZone(e.clientX, e.clientY);
+        elDropTens.classList.toggle('drag-over', zone === 'tens' && dragState.source !== 'tens');
+        elDropUnits.classList.toggle('drag-over', zone === 'units' && dragState.source !== 'units');
+        elDropTray.classList.toggle('drag-over', zone === 'tray' && dragState.source !== 'tray');
+      }
+    });
+
+    window.addEventListener('pointerup', (e) => {
+      if (!dragState) return;
+      const { source, moved } = dragState;
+      dragState = null;
+
+      elDragGhost.classList.add('hidden');
+      elDropTens.classList.remove('drag-over');
+      elDropUnits.classList.remove('drag-over');
+      elDropTray.classList.remove('drag-over');
+
+      if (!moved) {
+        // Quick tap/click behavior: tap bead on rod -> return to tray
+        if (source === 'tens' || source === 'units') {
+          removeBead(source);
+        }
+        return;
+      }
+
+      const target = hitTestZone(e.clientX, e.clientY);
+      if (!target || target === source) return;
+
+      if (source === 'tray' && (target === 'tens' || target === 'units')) {
+        addBead(target);
+      } else if ((source === 'tens' || source === 'units') && target === 'tray') {
+        removeBead(source);
+      } else if ((source === 'tens' && target === 'units') || (source === 'units' && target === 'tens')) {
+        moveBeadBetweenRods(source, target);
+      }
+    });
+
+    function hitTestZone(x, y) {
+      const rTens = elDropTens.getBoundingClientRect();
+      if (x >= rTens.left && x <= rTens.right && y >= rTens.top && y <= rTens.bottom) return 'tens';
+      const rUnits = elDropUnits.getBoundingClientRect();
+      if (x >= rUnits.left && x <= rUnits.right && y >= rUnits.top && y <= rUnits.bottom) return 'units';
+      const rTray = elDropTray.getBoundingClientRect();
+      if (x >= rTray.left && x <= rTray.right && y >= rTray.top && y <= rTray.bottom) return 'tray';
+      return null;
+    }
+
+    // =========================================================================
+    // 10. BUTTON EVENT LISTENERS
+    // =========================================================================
+    elBtnTensAdd.addEventListener('click', () => { getAudioCtx(); addBead('tens'); });
+    elBtnTensSub.addEventListener('click', () => { getAudioCtx(); removeBead('tens'); });
+    elBtnUnitsAdd.addEventListener('click', () => { getAudioCtx(); addBead('units'); });
+    elBtnUnitsSub.addEventListener('click', () => { getAudioCtx(); removeBead('units'); });
+    elBtnShiftLeft.addEventListener('click', () => { getAudioCtx(); moveBeadBetweenRods('units', 'tens'); });
+    elBtnShiftRight.addEventListener('click', () => { getAudioCtx(); moveBeadBetweenRods('tens', 'units'); });
+    elBtnReset.addEventListener('click', () => { getAudioCtx(); resetCurrent(); });
+    elBtnCheck.addEventListener('click', () => { getAudioCtx(); checkAnswer(); });
+    elBtnNext.addEventListener('click', () => {
+      getAudioCtx();
+      if (state.currentIndex < QUESTIONS.length - 1) {
+        switchQuestion(state.currentIndex + 1);
+      }
+    });
+
+    elToggleCounts.addEventListener('click', () => {
+      state.showCounts = !state.showCounts;
+      render();
+    });
+
+    elBtnSound.addEventListener('click', () => {
+      state.soundOn = !state.soundOn;
+      elBtnSound.textContent = state.soundOn ? '🔊' : '🔇';
+      if (state.soundOn) sfx.pop();
+    });
+
+    elBtnConcept.addEventListener('click', () => {
+      sfx.pop();
+      elModalConcept.classList.remove('hidden');
+    });
+    elBtnCloseConcept.addEventListener('click', () => elModalConcept.classList.add('hidden'));
+    elBtnOkConcept.addEventListener('click', () => elModalConcept.classList.add('hidden'));
+    elModalConcept.addEventListener('click', (e) => {
+      if (e.target === elModalConcept) elModalConcept.classList.add('hidden');
+    });
+
+    elBtnCloseVictory.addEventListener('click', () => elModalVictory.classList.add('hidden'));
+
+    // =========================================================================
+    // 11. CONFETTI CELEBRATION
+    // =========================================================================
+    const confettiCanvas = document.getElementById('confetti-canvas');
+    const cCtx = confettiCanvas.getContext('2d');
+    let confettiParticles = [];
+    let confettiAnimId = null;
+
+    function resizeConfetti() {
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeConfetti);
+    resizeConfetti();
+
+    function launchConfetti() {
+      const colors = ['#FF6B6B', '#FFD93D', '#6BCB77', '#4D96FF', '#FF9F1C', '#E056FD'];
+      for (let i = 0; i < 85; i++) {
+        confettiParticles.push({
+          x: window.innerWidth * 0.5 + (Math.random() - 0.5) * 180,
+          y: window.innerHeight * 0.32,
+          vx: (Math.random() - 0.5) * 14,
+          vy: -Math.random() * 14 - 5,
+          size: Math.random() * 9 + 6,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rotation: Math.random() * 360,
+          vr: (Math.random() - 0.5) * 14,
+          life: 110 + Math.random() * 40
+        });
+      }
+      if (!confettiAnimId) animateConfetti();
+    }
+
+    function animateConfetti() {
+      cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      confettiParticles = confettiParticles.filter((p) => p.life > 0);
+      for (const p of confettiParticles) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.38;
+        p.rotation += p.vr;
+        p.life -= 1;
+
+        cCtx.save();
+        cCtx.translate(p.x, p.y);
+        cCtx.rotate((p.rotation * Math.PI) / 180);
+        cCtx.fillStyle = p.color;
+        cCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+        cCtx.restore();
+      }
+      if (confettiParticles.length > 0) {
+        confettiAnimId = requestAnimationFrame(animateConfetti);
+      } else {
+        confettiAnimId = null;
+        cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      }
+    }
+
+    // Initial boot
+    window.addEventListener('load', () => {
+      render();
+    });
+  </script>
+</body>
+</html>
