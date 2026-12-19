@@ -562,8 +562,83 @@
       flex-direction: column-reverse;
       justify-content: flex-start;
       align-items: center;
-      gap: var(--bead-gap);
-      padding-bottom: 2px;
+      gap: 0;
+      padding: 0;
+    }
+
+    /* Zero-gap flush cartoon abacus beads:
+       - gap: 0 and margin-bottom: -2px share ONE crisp 2px outline seam
+       - height formula accounts for 14px rod cap and 8 × 2px border overlap
+       - plump oblate shape (border-radius: 38% / 52%) stacks cleanly */
+    .rod-bead {
+      height: calc((100% - 14px + 16px) / 9);
+      max-height: 40px;
+      min-height: 16px;
+      width: min(88%, 92px);
+      border-radius: 38% / 52%;
+      border: 2px solid var(--outline);
+      margin-bottom: -2px;
+      position: relative;
+      cursor: grab;
+      touch-action: none;
+      transform-origin: bottom center;
+      box-shadow:
+        inset 0 -3px 0 rgba(0, 0, 0, 0.16),
+        inset 0 2px 0 rgba(255, 255, 255, 0.35);
+      transition: filter 0.12s ease;
+      flex-shrink: 0;
+    }
+    .rod-bead:first-child {
+      margin-bottom: 0;
+    }
+    .rod-bead::before {
+      content: '';
+      position: absolute;
+      top: 16%;
+      left: 16%;
+      width: 34%;
+      height: 28%;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.72);
+      pointer-events: none;
+    }
+    .rod-bead::after {
+      content: '';
+      position: absolute;
+      bottom: 12%;
+      left: 22%;
+      width: 56%;
+      height: 14%;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.10);
+      pointer-events: none;
+    }
+    .rod-bead:hover {
+      filter: brightness(1.07);
+      z-index: 4;
+    }
+    .rod-bead:active {
+      cursor: grabbing;
+      filter: brightness(1.12);
+      z-index: 5;
+    }
+
+    .bead-tens {
+      border-color: #7C2D12;
+      background: linear-gradient(180deg, #FFB07C 0%, #FF7A3D 52%, #E0531C 100%);
+    }
+    .bead-units {
+      border-color: #115E59;
+      background: linear-gradient(180deg, #7BE6DC 0%, #22B8CF 52%, #0C8599 100%);
+    }
+
+    @keyframes beadSnapDrop {
+      0% { transform: translateY(-18px) scaleY(1.04) scaleX(0.96); opacity: 0.7; }
+      70% { transform: translateY(0) scaleY(0.91) scaleX(1.04); opacity: 1; }
+      100% { transform: translateY(0) scaleY(1) scaleX(1); opacity: 1; }
+    }
+    .bead-pop {
+      animation: beadSnapDrop 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
 
     /* CRITICAL ADAPTIVE BEAD FORMULA: 9 beads always fit inside rod-beads */
